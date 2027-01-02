@@ -9,6 +9,14 @@ and this project adheres to semantic-ish versioning.
 
 ### Fixed
 
+- **docgen**: generated Markdown and man pages listed only the command's own options and missed the shared options inherited from its ancestors. `Command.AllOpts()` merges the inherited options read-only (local options win, hidden ones are skipped) and docgen uses it now
+  ([#199](https://github.com/gookit/gcli/pull/199)).
+- **`gflag` completion**: completion did not offer values for `--opt=val` (it only handled a separate value word), and the bash script let bash split `--opt=val` into three words. The binary completes the joined form and the bash script reassembles the word and strips the prefix
+  ([#202](https://github.com/gookit/gcli/pull/202)).
+- **`gflag` struct binding**: `default` and `enum` tags were ignored for slice and map fields. A comma-separated `default` (`a,b` or `k1=v1,k2=v2`) is applied and replaced by the first input, and `enum` checks every item of a slice now
+  ([#201](https://github.com/gookit/gcli/pull/201)).
+- **`gflag` reorder**: a value-taking option at the end after a positional argument consumed the inserted `--` or a positional argument, so its missing value was not reported. It is left last so parsing reports the missing value
+  ([#200](https://github.com/gookit/gcli/pull/200)).
 - **completion**: dynamic completion and the static bash/zsh scripts did not offer options inherited from a parent (`SharedOpts`), and offered hidden commands and hidden options. Shared options are merged before completing, hidden commands are left out of the offered names while their options stay completable, and hidden options are omitted from the static scripts
   ([#198](https://github.com/gookit/gcli/pull/198)).
 - **`gflag` struct binding**: an embedded struct tagged `flag:"-"` was expanded before the skip check, so its fields were registered as flags. Fields tagged `flag:"-"` are skipped before anonymous fields are expanded
