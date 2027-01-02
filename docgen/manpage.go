@@ -36,6 +36,17 @@ func roffRawLine(s string) string {
 	return protectLeading(escapeRoff(strings.TrimRight(s, "\r")))
 }
 
+// roffBlock 用 .nf/.fi 关闭填充并逐行输出多行文本, 保留原始换行与缩进。
+func roffBlock(s string) string {
+	var buf strings.Builder
+	buf.WriteString(".nf\n")
+	for _, line := range strings.Split(s, "\n") {
+		buf.WriteString(roffRawLine(line) + "\n")
+	}
+	buf.WriteString(".fi\n")
+	return buf.String()
+}
+
 // CmdMan 渲染单个命令为 man page(roff 格式)。
 func CmdMan(c *gcli.Command) string {
 	var buf strings.Builder
@@ -54,7 +65,12 @@ func CmdMan(c *gcli.Command) string {
 	// DESCRIPTION(长帮助)
 	if c.Help != "" {
 		buf.WriteString(".SH DESCRIPTION\n")
-		buf.WriteString(roffLine(renderText(c, c.Help)) + "\n")
+		// 多行帮助保留换行与缩进, 单行帮助仍由 man 自动折行
+		if help := strings.TrimSpace(renderText(c, c.Help)); strings.Contains(help, "\n") {
+			buf.WriteString(roffBlock(help))
+		} else {
+			buf.WriteString(roffLine(help) + "\n")
+		}
 	}
 
 	// OPTIONS(包含继承的共享选项, 跳过 Hidden)
@@ -88,14 +104,10 @@ func CmdMan(c *gcli.Command) string {
 		}
 	}
 
-	// EXAMPLES(用 .nf/.fi 关闭填充并逐行输出, 保留多行原样)
+	// EXAMPLES(保留多行原样)
 	if c.Examples != "" {
 		buf.WriteString(".SH EXAMPLES\n")
-		buf.WriteString(".nf\n")
-		for _, line := range strings.Split(strings.Trim(renderText(c, c.Examples), "\n"), "\n") {
-			buf.WriteString(roffRawLine(line) + "\n")
-		}
-		buf.WriteString(".fi\n")
+		buf.WriteString(roffBlock(strings.Trim(renderText(c, c.Examples), "\n")))
 	}
 
 	return buf.String()

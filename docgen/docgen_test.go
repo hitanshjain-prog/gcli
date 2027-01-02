@@ -124,6 +124,37 @@ func TestCmdMan(t *testing.T) {
 	assert.StrContains(t, man, "demo \\-\\-name tom \\-v arg0 # verbose run")
 }
 
+func TestCmdMan_multiLineHelp(t *testing.T) {
+	app := gcli.NewApp()
+	app.Add(&gcli.Command{
+		Name: "export",
+		Desc: "export the data",
+		Help: `
+Export the data to a file.
+
+Supported <cyan>formats</>:
+  json   one JSON object
+  --raw  no changes
+.env files are skipped
+`,
+	})
+
+	// 多行帮助保留空行, 换行与缩进, 不折叠成一行
+	man := docgen.CmdMan(app.GetCommand("export"))
+	assert.StrContains(t, man, ".SH DESCRIPTION\n.nf\n"+
+		"Export the data to a file.\n"+
+		"\n"+
+		"Supported formats:\n"+
+		"  json   one JSON object\n"+
+		"  \\-\\-raw  no changes\n"+
+		"\\&.env files are skipped\n"+
+		".fi\n")
+
+	// 单行帮助保持原样, 由 man 自动折行
+	man = docgen.CmdMan(newTestApp().GetCommand("demo"))
+	assert.StrContains(t, man, ".SH DESCRIPTION\nlong help message for demo command\n")
+}
+
 func TestManTree(t *testing.T) {
 	app := newTestApp()
 	dir := t.TempDir()
